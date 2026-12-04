@@ -170,6 +170,42 @@
   var TRICK_OR_TREAT_DAMAGE_MULTS = [1.25, 1.5];
   var TRICK_OR_TREAT_BURN = [0.25, 3.0];
   var TRICK_OR_TREAT_POISON = [0.20, 4.0];
+  var ARMOR_STACKABLE = ['lethality', 'crit_chance', 'crit_dmg', 'moon', 'fire_dmg', 'class_hellbound', 'class_holy',
+    'class_graveyard', 'berserker_dmg', 'radioactive_dmg', 'bad_smell_dmg', 'toxic_veins_dmg', 'thorn_dmg', 'backfire', 'sakura'];
+  var ARMOR_LOWEST = ['bad_smell_cooldown', 'berserker_cooldown'];
+  var CLASS_TRAITS = { class_hellbound: 'Hellbound', class_holy: 'Holy', class_graveyard: 'Graveyard' };
+  var LOW_HP_MISSING = 0.65;
+  var BERSERKER_CAP = 2.0;
+  var SAKURA_DURATION = 15.0;
+  var SAKURA_COOLDOWN = 30.0;
+  var CONSTELLATIONS = [
+    [20, 5, { lethality: 1.0 }],
+    [16, 7, { crit_chance: 0.4 }],
+    [16, 7, {}],
+    [16, 5, { atk_speed: 0.8 }],
+    [16, 6, { crit_dmg: 0.8 }],
+    [12, 6, {}],
+    [4, 7, { lethality: 0.8, atk_speed: 0.6 }]
+  ];
+  var HOPES_MAX_ALLIES = 4;
+  var BRAVERY_MAX = 0.35;
+  var VOID_MARK_MAX_BOOST = 0.30;
+  var TOXIC_TICK = 0.95;
+  var TOXIC_VEINS_DAMAGE_CAP = 1.25;
+  var THORN_COOLDOWN = 0.05;
+  var THORN_CAP_OF_MAX_HP = 0.05;
+  var THORN_MIN_DAMAGE = 0.1;
+  var LUCKY_CYAN_DURATION = 3.0;
+  var LUCKY_CYAN_KITSUNITE_DMG = 0.65;
+  var GOBLIN_LIFETIME = 30.0;
+  var GOBLIN_DAMAGE_SHARE = 0.05;
+  var GOBLIN_ATTACK_COOLDOWN = 1.0;
+  var HOARFROST_TICK = 1.0;
+  var HOARFROST_MAX_CHANCE = 0.5;
+  var HOARFROST_MAX_DAMAGE = 1.5;
+  var HOARFROST_AURORA_ORE = 'Bismuth';
+  var HOARFROST_ORE = 'Frost Core';
+  var BACKFIRE_CHANCE = 0.25;
   var COOLDOWN_EPSILON = 1e-9;
   var PROC_ROLL_SIDES = 101;
   var GOLEMITE_MIN_LEVEL = 13;
@@ -973,7 +1009,95 @@
     return bonus;
   }
 
-  function statTotals(build, game, oreContribs) {
+  function armorTraits(build, game) {
+    var stats = {};
+    var ores = {};
+    var aurora = false;
+    (build.armor_ores || []).forEach(function (piece) {
+      var slots = mergeSlots(piece, game.select_ore);
+      var shares = slotShares(slots);
+      var names = {};
+      slots.forEach(function (slot, i) {
+        if (slot.amount > 0) { names[slot.name] = true; }
+        if (slot.name === game.select_ore || shares[i] < SHARE_GATE) { return; }
+        var ore = game._ore_index.get(slot.name);
+        if (!ore) { return; }
+        ores[slot.name] = true;
+        var armorStats = ore.armor_stats || {};
+        Object.keys(armorStats).forEach(function (stat) {
+          var value = scaleRange(armorStats[stat], shares[i]);
+          if (!Object.prototype.hasOwnProperty.call(stats, stat)) { stats[stat] = value; }
+          else if (ARMOR_STACKABLE.indexOf(stat) !== -1) { stats[stat] += value; }
+          else if (ARMOR_LOWEST.indexOf(stat) !== -1) { stats[stat] = Math.min(stats[stat], value); }
+          else { stats[stat] = Math.max(stats[stat], value); }
+        });
+      });
+      aurora = aurora || (names[HOARFROST_ORE] === true && names[HOARFROST_AURORA_ORE] === true);
+    });
+    return { stats: stats, ores: ores, aurora: aurora };
+  }
+
+  function armorGet(armor, stat) {
+    return armor.stats[stat] || 0.0;
+  }
+
+  function combinedTraits(build, shares, game, armor) {
+    var stats = {};
+    Object.keys(armor.stats).forEach(function (k) { stats[k] = armor.stats[k]; });
+    ['bravery_dmg', 'bravery_reflect', 'hopes_atk_speed'].forEach(function (stat) {
+      var vals = slotVals(build.slots, shares, game, stat);
+      if (vals.length) { stats[stat] = Math.max(stats[stat] || 0.0, maxOf(vals)); }
+    });
+    return { stats: stats, ores: armor.ores, aurora: armor.aurora };
+  }
+
+  function ticksOver(duration, step) {
+    if (duration <= 0) { return 0; }
+    return Math.floor(duration / step + 1e-9) + 1;
+  }
+
+  function hitPeriod(hitsTaken, chance, cooldown) {
+    if (hitsTaken <= 0 || chance <= 0) { return Infinity; }
+    return cooldown + 1 / (hitsTaken * chance);
+  }
+
+  function armorStatBonus(build, game, armor) {
+    var weapon = game._weapon_index.get(build.weapon_name) || null;
+    var classes = weapon && weapon.classes ? weapon.classes : [];
+    var bonus = { lethality: armorGet(armor, 'lethality'), crit_chance: armorGet(armor, 'crit_chance'),
+      crit_dmg: armorGet(armor, 'crit_dmg'), atk_speed: 0.0 };
+    Object.keys(CLASS_TRAITS).forEach(function (stat) {
+      if (classes.indexOf(CLASS_TRAITS[stat]) !== -1) {
+        bonus.lethality += armorGet(armor, stat);
+        bonus.atk_speed += armorGet(armor, stat);
+      }
+    });
+    var constellation = armorGet(armor, 'constellation');
+    if (constellation) {
+      var total = 0;
+      CONSTELLATIONS.forEach(function (c) { total += c[0]; });
+      CONSTELLATIONS.forEach(function (c) {
+        Object.keys(c[2]).forEach(function (stat) {
+          bonus[stat] += c[0] / total * c[1] * constellation * c[2][stat] / 100;
+        });
+      });
+    }
+    bonus.atk_speed += armorGet(armor, 'hopes_atk_speed') * Math.min(HOPES_MAX_ALLIES, Math.max(0, Math.floor(build.allies)));
+    bonus.atk_speed += armorGet(armor, 'heavens_ascent');
+    if (build.hp_missing >= LOW_HP_MISSING && build.hits_taken > 0) {
+      if (armorGet(armor, 'sakura')) {
+        bonus.atk_speed += armorGet(armor, 'sakura') * Math.min(1.0, SAKURA_DURATION / hitPeriod(build.hits_taken, 1.0, SAKURA_COOLDOWN));
+      }
+      if (armorGet(armor, 'berserker_dmg')) {
+        var uptime = Math.min(1.0, armorGet(armor, 'berserker_duration') / hitPeriod(build.hits_taken, 1.0, armorGet(armor, 'berserker_cooldown')));
+        bonus.lethality += Math.min(armorGet(armor, 'berserker_dmg'), BERSERKER_CAP) * uptime;
+      }
+    }
+    return bonus;
+  }
+
+  function statTotals(build, game, oreContribs, armorBonus) {
+    armorBonus = armorBonus || {};
     var runes = runeTotals(build.rune_cells);
     var ach = parseTrait(build.achievement);
     var achStat = ach ? ach.stat : null;
@@ -985,6 +1109,7 @@
 
     var lethality = oreContribs.lethality
       + build.armor_lethality
+      + (armorBonus.lethality || 0.0)
       + setBonus.lethality
       + (build.training_day ? TRAINING_DAY_LETHALITY : 0.0)
       + golemiteSum(build, 'lethality')
@@ -1001,15 +1126,18 @@
 
     var crit_chance = oreContribs.crit_chance
       + build.armor_crit_chance
+      + (armorBonus.crit_chance || 0.0)
       + golemiteSum(build, 'crit_chance')
       + runes.crit_chance
       + (achStat === 'crit_chance' ? achValue : 0.0);
 
-    var crit_dmg = oreContribs.crit_dmg + build.armor_crit_dmg + golemiteSum(build, 'crit_dmg') + runes.crit_dmg;
+    var crit_dmg = oreContribs.crit_dmg + build.armor_crit_dmg + (armorBonus.crit_dmg || 0.0)
+      + golemiteSum(build, 'crit_dmg') + runes.crit_dmg;
 
     var atk_speed = oreContribs.atk_speed
       + golemiteSum(build, 'atk_speed')
       + setBonus.atk_speed
+      + (armorBonus.atk_speed || 0.0)
       + (build.training_day ? TRAINING_DAY_ATK_SPEED : 0.0)
       + runes.atk_speed
       + raceValue(RACE_ATK_SPEED, race)
@@ -1083,7 +1211,8 @@
     return Math.min(range[1], Math.max(range[0], maxOf(terms)));
   }
 
-  function procComponents(build, shares, game) {
+  function procComponents(build, shares, game, armor) {
+    var armorStats = armor ? armor.stats : {};
     var ab = build.abilities;
     var race = build.race;
     var names = build.slots.map(function (s) { return s.name; });
@@ -1097,7 +1226,7 @@
     build.slots.forEach(function (s) { if (s.name === 'Galaxite') { galaxiteAmount += s.amount; } });
 
     var fireDmg = slotSum(build.slots, shares, game, 'fire_dmg') + raceValue(RACE_FIRE_DMG, race) + ab.fire_dmg
-      + golemiteSum(build, 'fire_dmg');
+      + golemiteSum(build, 'fire_dmg') + (armorStats.fire_dmg || 0.0);
     var poisonDmg = slotSum(build.slots, shares, game, 'poison_dmg') + ab.poison_dmg + golemiteSum(build, 'poison_dmg');
     var lightningDmg = slotSum(build.slots, shares, game, 'lightning_dmg') + ab.lightning_dmg
       + golemiteSum(build, 'lightning_dmg');
@@ -1128,16 +1257,17 @@
     var stellarMarkDmg = slotSum(build.slots, shares, game, 'stellar_mark_dmg') + golemiteSum(build, 'stellar_mark_dmg');
 
     return {
-      moon: Math.min(MOON_CAP, slotSum(build.slots, shares, game, 'moon')) + golemiteSum(build, 'moon'),
+      moon: Math.min(MOON_CAP, slotSum(build.slots, shares, game, 'moon') + (armorStats.moon || 0.0)) + golemiteSum(build, 'moon'),
       explosion_dmg: Math.min(EXPLOSION_DMG_CAP, slotSum(build.slots, shares, game, 'explosion_dmg') + ab.blast_dmg
         + golemiteSum(build, 'blast_dmg')),
       explosion_chance: Math.max.apply(null, [slotMax(build.slots, shares, game, 'explosion_chance'), ab.blast_chance]
         .concat(golemiteValues(build, 'blast_chance'))),
       fire_dmg: fireDmg,
       fire_chance: Math.max.apply(null, [slotMax(build.slots, shares, game, 'fire_chance'), ab.fire_chance,
-        raceValue(RACE_FIRE_CHANCE, race)].concat(golemiteValues(build, 'fire_chance'))),
+        raceValue(RACE_FIRE_CHANCE, race), armorStats.fire_chance || 0.0].concat(golemiteValues(build, 'fire_chance'))),
       fire_duration: dotDuration(fireDmg,
-        slotVals(build.slots, shares, game, 'fire_duration').concat([raceValue(RACE_FIRE_TIME, race), ab.fire_time])
+        slotVals(build.slots, shares, game, 'fire_duration').concat([raceValue(RACE_FIRE_TIME, race), ab.fire_time,
+          armorStats.fire_duration || 0.0])
           .concat(golemiteValues(build, 'fire_time')),
         FIRE_TIME_RANGE),
       poison_dmg: poisonDmg,
@@ -1289,7 +1419,17 @@
         var g = {};
         GOLEMITE_FIELDS.forEach(function (f) { g[f] = num(src[f]); });
         return g;
-      })
+      }),
+      armor_ores: (b.armor_ores || []).map(function (piece) {
+        return (piece || []).map(function (s) {
+          return { name: String(s && s.name != null ? s.name : ''), amount: num(s && s.amount) };
+        });
+      }),
+      hits_taken: num(b.hits_taken),
+      damage_taken: num(b.damage_taken),
+      hp_missing: num(b.hp_missing),
+      max_hp: num(b.max_hp),
+      allies: num(b.allies)
     };
   }
 
@@ -1306,7 +1446,8 @@
     var interval = (weapon && typeof weapon.interval === 'number') ? weapon.interval : 1.0;
 
     var oreContribs = calcOreContributions(build.slots, shares, game);
-    var totals = statTotals(build, game, oreContribs);
+    var armor = combinedTraits(build, shares, game, armorTraits(build, game));
+    var totals = statTotals(build, game, oreContribs, armorStatBonus(build, game, armor));
     var atkRate = attackRate(weapon, totals.atk_speed);
 
     var blend = critBlend(
@@ -1314,15 +1455,27 @@
       build.base_crit_dmg + totals.crit_dmg
     );
 
-    var procs = procComponents(build, shares, game);
+    var procs = procComponents(build, shares, game, armor);
     var tdm = traitDamageMultiplier(build);
     var race = build.race;
 
-    var hit = forged * (1 + totals.lethality) * blend;
-    var weapon_dps = hit * atkRate;
+    var hitsTaken = Math.max(0.0, build.hits_taken);
+    var bravery = 1 + Math.min(BRAVERY_MAX,
+      Math.floor(Math.min(1.0, Math.max(0.0, build.hp_missing)) * 10 + 1e-9) * armorGet(armor, 'bravery_dmg'));
+    var voidMult = 1.0;
+    if (armorGet(armor, 'void_mark_chance') > 0 && hitsTaken > 0) {
+      var voidBoost = armorGet(armor, 'void_mark_boost');
+      if (armor.ores.Galaxite && armorGet(armor, 'void_mark_galaxite_boost')) { voidBoost = armorGet(armor, 'void_mark_galaxite_boost'); }
+      var voidDuration = armorGet(armor, 'void_mark_duration');
+      voidMult = 1 + Math.min(voidBoost, VOID_MARK_MAX_BOOST) * voidDuration
+        / hitPeriod(hitsTaken, armorGet(armor, 'void_mark_chance'), voidDuration);
+    }
+    var hit = forged * (1 + totals.lethality) * blend * bravery;
+    var weapon_dps = hit * atkRate * voidMult;
     var explosion_dps = hit * procs.explosion_dmg * gameChance(procs.explosion_chance, procs.explosion_dmg > 0) * atkRate;
+    var fireRate = atkRate + (armorGet(armor, 'backfire') > 0 ? BACKFIRE_CHANCE * hitsTaken : 0.0);
     var fire_dps = atkRate && procs.fire_dmg > 0
-      ? hit * procs.fire_dmg * tdm * dotTickRate(gameChance(procs.fire_chance, true), atkRate, procs.fire_duration, FIRE_TICK_OFFSET)
+      ? hit * procs.fire_dmg * tdm * dotTickRate(gameChance(procs.fire_chance, true), fireRate, procs.fire_duration, FIRE_TICK_OFFSET)
       : 0.0;
     var poison_dps = atkRate && procs.poison_dmg > 0
       ? hit * procs.poison_dmg * tdm * dotTickRate(gameChance(procs.poison_chance, true), atkRate, procs.poison_duration, POISON_TICK_OFFSET)
@@ -1381,7 +1534,7 @@
       : 0.0;
 
     var critMult = build.base_crit_dmg + totals.crit_dmg;
-    var baseHit = forged * (1 + totals.lethality);
+    var baseHit = forged * (1 + totals.lethality) * bravery;
     var meteor_shower_dps = procs.meteor_dmg > 0 && critShare > 0
       ? baseHit * critMult * procs.meteor_dmg * tdm * METEOR_SHOWER_METEORS
         * cooldownRate(procs.meteor_chance, atkRate * critShare, METEOR_SHOWER_COOLDOWN)
@@ -1389,7 +1542,7 @@
     var arcane_missile_dps = procs.arcane_dmg > 0
       ? hit * procs.arcane_dmg * tdm * ARCANE_MISSILE_COUNT * cooldownRate(procs.arcane_chance, atkRate, ARCANE_MISSILE_GAP)
       : 0.0;
-    var supernova_dps = procs.supernova_dmg > 0 && galaxiteAmount > 0
+    var supernova_dps = procs.supernova_dmg > 0 && (galaxiteAmount > 0 || armor.ores.Galaxite === true)
       ? hit * procs.supernova_dmg * tdm * cooldownRate(procs.supernova_chance, atkRate, SUPERNOVA_COOLDOWN)
       : 0.0;
     var soul_burn_dps = atkRate && procs.soulburn_dmg > 0
@@ -1398,16 +1551,56 @@
       : 0.0;
     var trick_or_treat_dps = trickOrTreatDps(baseHit, hit, critMult, critShare, atkRate, procs.tot_attacks, tdm);
 
+    var weaponDamage = forged * (1 + totals.lethality);
+    var lowHp = build.hp_missing >= LOW_HP_MISSING;
+    var maxHp = Math.max(0.0, build.max_hp);
+    var damageTaken = Math.max(0.0, build.damage_taken);
+    var radioactive_dps = hitsTaken > 0 ? maxHp * armorGet(armor, 'radioactive_dmg') : 0.0;
+    var bad_smell_dps = 0.0;
+    var toxic_veins_dps = 0.0;
+    if (lowHp) {
+      bad_smell_dps = weaponDamage * armorGet(armor, 'bad_smell_dmg') * ticksOver(armorGet(armor, 'bad_smell_duration'), TOXIC_TICK)
+        / hitPeriod(hitsTaken, 1.0, armorGet(armor, 'bad_smell_cooldown'));
+      toxic_veins_dps = weaponDamage * Math.min(armorGet(armor, 'toxic_veins_dmg'), TOXIC_VEINS_DAMAGE_CAP)
+        * ticksOver(armorGet(armor, 'toxic_veins_duration'), TOXIC_TICK) / hitPeriod(hitsTaken, 1.0, armorGet(armor, 'toxic_veins_cooldown'));
+    }
+    var thorn_dps = 0.0;
+    if (hitsTaken > 0 && damageTaken > 0 && armorGet(armor, 'thorn_dmg') > 0) {
+      var thornCap = Math.min(maxHp * THORN_CAP_OF_MAX_HP, damageTaken);
+      var thornHit = Math.min(Math.max(damageTaken * armorGet(armor, 'thorn_dmg'), Math.min(THORN_MIN_DAMAGE, thornCap)), thornCap);
+      thorn_dps = Math.min(hitsTaken, 1 / THORN_COOLDOWN) * thornHit;
+    }
+    var bravery_reflect_dps = hitsTaken * damageTaken * armorGet(armor, 'bravery_reflect');
+    var luckyDmg = armorGet(armor, 'lucky_cyan_dmg');
+    if (luckyDmg && armor.ores.Kitsunite) { luckyDmg = Math.max(luckyDmg, LUCKY_CYAN_KITSUNITE_DMG); }
+    var lucky_cyan_dps = maxHp * luckyDmg / hitPeriod(hitsTaken, armorGet(armor, 'lucky_cyan_chance'), LUCKY_CYAN_DURATION);
+    var goblinUptime = GOBLIN_LIFETIME / hitPeriod(hitsTaken, armorGet(armor, 'goblin_chance'), GOBLIN_LIFETIME);
+    var goblin_dps = weaponDamage * GOBLIN_DAMAGE_SHARE / GOBLIN_ATTACK_COOLDOWN * goblinUptime;
+    var hoarfrost_dps = 0.0;
+    if (armorGet(armor, 'hoarfrost_chance') > 0 && (armor.aurora || 1 - build.hp_missing > armorGet(armor, 'hoarfrost_min_health'))) {
+      var frostDmg = armorGet(armor, 'hoarfrost_dmg');
+      var frostCooldown = armorGet(armor, 'hoarfrost_cooldown');
+      if (armor.aurora) {
+        frostDmg = Math.max(frostDmg, armorGet(armor, 'hoarfrost_aurora_dmg'));
+        frostCooldown = armorGet(armor, 'hoarfrost_aurora_cooldown');
+      }
+      var frostTicks = Math.max(1, Math.floor(armorGet(armor, 'hoarfrost_duration') / HOARFROST_TICK + 0.5));
+      hoarfrost_dps = weaponDamage * Math.min(frostDmg, HOARFROST_MAX_DAMAGE) * frostTicks
+        / hitPeriod(hitsTaken, Math.min(armorGet(armor, 'hoarfrost_chance'), HOARFROST_MAX_CHANCE), frostCooldown);
+    }
+    var armor_dps = radioactive_dps + bad_smell_dps + toxic_veins_dps + thorn_dps + bravery_reflect_dps
+      + lucky_cyan_dps + goblin_dps + hoarfrost_dps;
+
     var proc_total = explosion_dps + fire_dps + poison_dps + smite_dps + blackhole_dps + lightning_dps
       + smash_dps + fox_claws_dps + foxfire_dps + archangel_smite_dps + cursed_aura_dps + golemite_dps
       + dark_smite_dps + trident_toss_dps + reverberation_dps + frost_slash_dps + glacier_explosion_dps
       + starfall_dps + stellar_mark_dps + ancient_poison_dps + prismatic_shift_dps
-      + meteor_shower_dps + arcane_missile_dps + supernova_dps + soul_burn_dps + trick_or_treat_dps;
+      + meteor_shower_dps + arcane_missile_dps + supernova_dps + soul_burn_dps + trick_or_treat_dps + armor_dps;
     var total_dps = weapon_dps + proc_total;
 
     var berserkLevel = Math.min(build.berserk, CAPS.berserk) + raceValue(RACE_BERSERK, race);
     var berserk = berserkLevel !== 0
-      ? forged * (1 + totals.lethality + berserkLevel) * blend * atkRate + proc_total
+      ? forged * (1 + totals.lethality + berserkLevel) * blend * bravery * voidMult * atkRate + proc_total
       : null;
 
     var moonstone = procs.moon !== 0 ? weapon_dps * (1 + procs.moon) + proc_total : null;
@@ -1511,6 +1704,14 @@
       supernova_dps: supernova_dps,
       soul_burn_dps: soul_burn_dps,
       trick_or_treat_dps: trick_or_treat_dps,
+      radioactive_dps: radioactive_dps,
+      bad_smell_dps: bad_smell_dps,
+      toxic_veins_dps: toxic_veins_dps,
+      thorn_dps: thorn_dps,
+      bravery_reflect_dps: bravery_reflect_dps,
+      lucky_cyan_dps: lucky_cyan_dps,
+      goblin_dps: goblin_dps,
+      hoarfrost_dps: hoarfrost_dps,
       trait_damage_multiplier: tdm
     };
   }
@@ -1618,7 +1819,8 @@
         trait10: raw.trait10 != null ? raw.trait10 : null,
         trait30: raw.trait30 != null ? raw.trait30 : null,
         comments: raw.comments != null ? raw.comments : null,
-        stats: raw.stats || {}
+        stats: raw.stats || {},
+        armor_stats: raw.armor_stats || {}
       };
     });
 
@@ -2716,6 +2918,166 @@
     return container;
   }
 
+  var ARMOR_ORE_PIECES = ['Helmet', 'Chestplate', 'Leggings'];
+  var ARMOR_ORE_SLOT_COUNT = 4;
+  var ARMOR_TRAIT_LABELS = [
+    { key: 'lethality', label: 'Lethality', kind: 'pct' },
+    { key: 'crit_chance', label: 'Crit Chance', kind: 'pct' },
+    { key: 'crit_dmg', label: 'Crit Damage', kind: 'pct' },
+    { key: 'moon', label: 'Moon Boost', kind: 'pct' },
+    { key: 'fire_dmg', label: 'Fire DMG', kind: 'pct' },
+    { key: 'fire_chance', label: 'Fire Chance', kind: 'pct' },
+    { key: 'fire_duration', label: 'Fire Duration', kind: 'sec' },
+    { key: 'backfire', label: 'Backfire', kind: 'pct' },
+    { key: 'class_hellbound', label: 'Hellfire Frenzy (Hellbound weapons)', kind: 'pct' },
+    { key: 'class_holy', label: 'Sanctified Edge (Holy weapons)', kind: 'pct' },
+    { key: 'class_graveyard', label: 'Graven Might (Graveyard weapons)', kind: 'pct' },
+    { key: 'constellation', label: 'Constellation', kind: 'num' },
+    { key: 'heavens_ascent', label: "Heaven's Ascent attack speed", kind: 'pct' },
+    { key: 'hopes_atk_speed', label: 'Hopes & Dreams attack speed per ally', kind: 'pct' },
+    { key: 'bravery_dmg', label: 'Bravery & Justice DMG per 10% HP missing', kind: 'pct' },
+    { key: 'bravery_reflect', label: 'Bravery & Justice reflect', kind: 'pct' },
+    { key: 'berserker_dmg', label: 'Berserker DMG (below 35% HP)', kind: 'pct' },
+    { key: 'sakura', label: 'Sakura Sanctuary attack speed (below 35% HP)', kind: 'pct' },
+    { key: 'void_mark_boost', label: 'Void Mark', kind: 'pct' },
+    { key: 'radioactive_dmg', label: 'Radioactive (max HP per second)', kind: 'pct' },
+    { key: 'bad_smell_dmg', label: 'Bad Smell DMG (below 35% HP)', kind: 'pct' },
+    { key: 'toxic_veins_dmg', label: 'Toxic Veins DMG (below 35% HP)', kind: 'pct' },
+    { key: 'thorn_dmg', label: 'Thorn', kind: 'pct' },
+    { key: 'lucky_cyan_dmg', label: 'Lucky Cyan (max HP)', kind: 'pct' },
+    { key: 'goblin_chance', label: 'Goblin Summon chance', kind: 'pct' },
+    { key: 'hoarfrost_dmg', label: 'Endless Hoarfrost DMG', kind: 'pct' }
+  ];
+
+  function emptyArmorOres() {
+    return ARMOR_ORE_PIECES.map(function () {
+      var slots = [];
+      for (var i = 0; i < ARMOR_ORE_SLOT_COUNT; i++) { slots.push({ name: NONE_LABEL, amount: 0 }); }
+      return slots;
+    });
+  }
+
+  function armorOreValues(list) {
+    return emptyArmorOres().map(function (piece, i) {
+      return piece.map(function (empty, j) {
+        var s = (list && list[i] && list[i][j]) || empty;
+        return { name: s.name || NONE_LABEL, amount: Math.max(0, Math.floor(Number(s.amount) || 0)) };
+      });
+    });
+  }
+
+  function armorOresForEngine(list, game) {
+    var selectOre = game ? game.select_ore : SELECT_ORE;
+    return armorOreValues(list).map(function (piece) {
+      return piece.map(function (s) {
+        var blank = !s.name || s.name === NONE_LABEL;
+        return { name: blank ? selectOre : s.name, amount: s.amount };
+      });
+    });
+  }
+
+  function formatArmorTrait(value, kind) {
+    if (kind === 'num') { return String(parseFloat(value.toFixed(2))); }
+    return formatGolemiteStat(value, kind);
+  }
+
+  function createArmorOreInputs(opts) {
+    var onChange = opts.onChange;
+    var describe = opts.describe || function () { return null; };
+    var values = armorOreValues(opts.values);
+    var active = 0;
+    var slotWidgets = ARMOR_ORE_PIECES.map(function () { return []; });
+    var summaries = [];
+    var tabButtons = [];
+    var panes = [];
+    var container = createEl('div', { class: 'fc-golemite fc-armor-ores' });
+    var tabs = createEl('div', { class: 'fc-golemite-tabs', role: 'tablist' });
+
+    function copyValues() {
+      return values.map(function (piece) { return piece.map(function (s) { return { name: s.name, amount: s.amount }; }); });
+    }
+    function renderSummary(i) {
+      var box = summaries[i];
+      empty(box);
+      var stats = describe(values[i]) || {};
+      var list = createEl('div', { class: 'fc-golemite-stats' });
+      var shown = 0;
+      ARMOR_TRAIT_LABELS.forEach(function (entry) {
+        var v = stats[entry.key];
+        if (!v) { return; }
+        shown++;
+        list.appendChild(createEl('div', { class: 'fc-golemite-stat' }, [
+          createEl('span', { class: 'fc-golemite-stat-label' }, [entry.label]),
+          createEl('span', { class: 'fc-golemite-stat-value' }, [formatArmorTrait(v, entry.kind)])
+        ]));
+      });
+      if (!shown) {
+        box.appendChild(createEl('p', { class: 'fc-golemite-summary-empty' }, ['Add the ores this armor piece was forged with to see its traits.']));
+        return;
+      }
+      box.appendChild(list);
+    }
+    function selectTab(i) {
+      active = i;
+      tabButtons.forEach(function (tab, j) {
+        tab.classList.toggle('fc-golemite-tab--active', j === i);
+        tab.setAttribute('aria-selected', j === i ? 'true' : 'false');
+        panes[j].classList.toggle('fc-hidden', j !== i);
+      });
+    }
+    ARMOR_ORE_PIECES.forEach(function (pieceName, index) {
+      var tab = createEl('button', { type: 'button', class: 'fc-golemite-tab', role: 'tab', id: 'fc-armor-ore-tab-' + (index + 1) }, [pieceName]);
+      tab.addEventListener('click', function (e) { e.preventDefault(); selectTab(index); });
+      tabButtons.push(tab);
+      tabs.appendChild(tab);
+      var pane = createEl('div', { class: 'fc-golemite-pane', role: 'tabpanel' });
+      var grid = createEl('div', { class: 'fc-ore-grid fc-golemite-ores' });
+      for (var j = 0; j < ARMOR_ORE_SLOT_COUNT; j++) {
+        (function (slotIndex) {
+          var slot = createOreSlot({
+            index: slotIndex,
+            idPrefix: 'fc-armor-ore-' + pieceName.toLowerCase() + '-slot-',
+            oreNames: opts.oreNames || [],
+            noneLabel: opts.noneLabel || NONE_LABEL,
+            selectOreLabel: opts.selectOreLabel || SELECT_ORE,
+            prompt: opts.prompt,
+            oreMultipliers: opts.oreMultipliers || {},
+            value: values[index][slotIndex].name,
+            amount: values[index][slotIndex].amount,
+            onChange: function (name, amount) {
+              values[index][slotIndex] = { name: name, amount: amount };
+              renderSummary(index);
+              onChange(copyValues());
+            }
+          });
+          slotWidgets[index].push(slot);
+          grid.appendChild(slot);
+        })(j);
+      }
+      pane.appendChild(grid);
+      var summary = createEl('div', { class: 'fc-golemite-summary', id: 'fc-armor-ore-' + pieceName.toLowerCase() + '-summary' });
+      summaries.push(summary);
+      pane.appendChild(summary);
+      panes.push(pane);
+    });
+    container.appendChild(tabs);
+    panes.forEach(function (pane) { container.appendChild(pane); });
+    ARMOR_ORE_PIECES.forEach(function (_, i) { renderSummary(i); });
+    selectTab(0);
+    container.setValues = function (list) {
+      values = armorOreValues(list);
+      ARMOR_ORE_PIECES.forEach(function (_, k) {
+        for (var m = 0; m < ARMOR_ORE_SLOT_COUNT; m++) {
+          slotWidgets[k][m].setValue(values[k][m].name, values[k][m].amount);
+        }
+        renderSummary(k);
+      });
+      selectTab(active);
+    };
+    container.getValues = function () { return copyValues(); };
+    return container;
+  }
+
   function createRuneSelector(opts) {
     var runes = opts.runes;
     var noneLabel = opts.noneLabel;
@@ -3117,6 +3479,14 @@
     dpsRow('supernova_dps', 'Supernova DPS', 'fc-sv-blackhole', true),
     dpsRow('soul_burn_dps', 'Soul Burn DPS', 'fc-sv-fire', true),
     dpsRow('trick_or_treat_dps', 'Trick or Treat DPS', 'fc-sv-dmg', true),
+    dpsRow('radioactive_dps', 'Radioactive DPS', 'fc-sv-poison', true),
+    dpsRow('bad_smell_dps', 'Bad Smell DPS', 'fc-sv-poison', true),
+    dpsRow('toxic_veins_dps', 'Toxic Veins DPS', 'fc-sv-poison', true),
+    dpsRow('thorn_dps', 'Thorn DPS', 'fc-sv-dmg', true),
+    dpsRow('bravery_reflect_dps', 'Bravery Reflect DPS', 'fc-sv-dmg', true),
+    dpsRow('lucky_cyan_dps', 'Lucky Cyan DPS', 'fc-sv-prismatic', true),
+    dpsRow('goblin_dps', 'Goblin Summon DPS', 'fc-sv-golemite', true),
+    dpsRow('hoarfrost_dps', 'Endless Hoarfrost DPS', 'fc-sv-frost', true),
     { key: 'total_dps', label: 'Total DPS', value: '0', valueClass: 'fc-sv-dmg fc-bold', labelClass: 'fc-sv-dmg', format: fmtDps },
     { key: 'berserk', label: 'Total Berserk DPS', value: '—', valueClass: 'fc-sv-berserk', labelClass: 'fc-sv-berserk', format: fmtDps },
     { key: 'moonstone', label: 'Total Moonstone DPS', value: '—', valueClass: 'fc-sv-moonstone', labelClass: 'fc-sv-moonstone', format: fmtDps }
@@ -3435,13 +3805,13 @@
     var situationalGrid = createEl('div', { class: 'fc-situational-grid' });
     situationalSection.appendChild(situationalGrid);
 
-    function numberField(key, labelText, max, toNumber) {
+    function numberField(key, labelText, max, toNumber, target, step) {
       var wrapper = createEl('div', { class: 'fc-berserk-wrapper' });
       var label = createEl('label', { for: 'fc-' + key }, [labelText]);
       var attrs = {
         type: 'number', class: 'fc-stat-input-input', id: 'fc-' + key,
         value: getBuild()[key] !== undefined ? getBuild()[key] : 0,
-        min: '0', step: 1, placeholder: '0', inputmode: 'numeric'
+        min: '0', step: step || 1, placeholder: '0', inputmode: step ? 'decimal' : 'numeric'
       };
       if (max !== null) { attrs.max = String(max); }
       var input = createEl('input', attrs);
@@ -3456,7 +3826,7 @@
       input.addEventListener('input', debounce(commit, 150));
       input.addEventListener('change', commit);
       wrapper.append(label, input);
-      situationalGrid.appendChild(wrapper);
+      (target || situationalGrid).appendChild(wrapper);
       return { wrapper: wrapper, input: input };
     }
 
@@ -3576,6 +3946,40 @@
     });
     golemiteSection.appendChild(golemiteInputs);
 
+    var armorOreSection = createEl('div', { class: 'fc-input-section' });
+    armorOreSection.appendChild(sectionTitle('Armor Ores', 'armor'));
+    armorOreSection.appendChild(createEl('p', { class: 'fc-input-section-subtext' }, [
+      'Pick the ores each armor piece was forged with. Their armor traits count like in the game: each ore ramps with its share of that piece, matching stats add up across pieces.'
+    ]));
+    var armorOreInputs = createArmorOreInputs({
+      values: getBuild().armorOres,
+      oreNames: oreNames,
+      oreMultipliers: oreMultipliers,
+      noneLabel: noneLabel,
+      selectOreLabel: selectOreLabel,
+      prompt: ORE_PROMPT,
+      describe: function (piece) {
+        return armorTraits({ armor_ores: armorOresForEngine([piece], data) }, data).stats;
+      },
+      onChange: function (list) { patch({ armorOres: list }); }
+    });
+    armorOreSection.appendChild(armorOreInputs);
+
+    var combatSection = createEl('div', { class: 'fc-input-section fc-situational-section' });
+    combatSection.appendChild(sectionTitle('Combat Situation', 'armor'));
+    combatSection.appendChild(createEl('p', { class: 'fc-input-section-subtext' }, [
+      'Used by traits that trigger when you are hit or at low HP. Leave at 0 to ignore them.'
+    ]));
+    var combatGrid = createEl('div', { class: 'fc-situational-grid' });
+    combatSection.appendChild(combatGrid);
+    var combatFields = {
+      hitsTaken: numberField('hitsTaken', 'Hits taken per second', null, function (v) { return v; }, combatGrid, 'any'),
+      damageTaken: numberField('damageTaken', 'Damage per hit taken', null, Math.floor, combatGrid),
+      hpMissing: numberField('hpMissing', 'HP missing %', 100, function (v) { return v; }, combatGrid),
+      maxHp: numberField('maxHp', 'Max HP', null, Math.floor, combatGrid),
+      allies: numberField('allies', 'Allies nearby', 4, Math.floor, combatGrid)
+    };
+
     var runeSection = createEl('div', { class: 'fc-input-section' });
     runeSection.appendChild(sectionTitle('Runes', 'rune'));
 
@@ -3616,6 +4020,7 @@
       { title: 'Weapon & Ores', content: [weaponSection, oreSection] },
       { title: 'Race & Bonuses', content: [metaRow] },
       { title: 'Runes & Armor', content: [runeSection, statSection] },
+      { title: 'Armor Ores', content: [armorOreSection, combatSection] },
       { title: 'Abilities', content: [abilitySection] },
       { title: 'Golemites', content: [golemiteSection] }
     ]));
@@ -3663,6 +4068,10 @@
       setGrove(newBuild.dryadInGrove === true);
       dryadHpField.input.value = newBuild.dryadMaxHp || 0;
       syncSituational(newBuild.race);
+      armorOreInputs.setValues(newBuild.armorOres);
+      Object.keys(combatFields).forEach(function (key) {
+        combatFields[key].input.value = newBuild[key] || 0;
+      });
       Object.keys(armorDropdowns).forEach(function (key) {
         armorDropdowns[key].dropdown.setValue(toUI(newBuild[key], armorDropdowns[key].prompt));
       });
@@ -3733,7 +4142,13 @@
     dryadMaxHp: 0,
     runes: [NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL, NONE_LABEL],
     achievement: NONE_LABEL,
-    golemites: [emptyGolemite(), emptyGolemite()]
+    golemites: [emptyGolemite(), emptyGolemite()],
+    armorOres: emptyArmorOres(),
+    hitsTaken: 0,
+    damageTaken: 0,
+    hpMissing: 0,
+    maxHp: 0,
+    allies: 0
   };
 
   var SHOW_TRAIT_DPS_KEY = 'fc-show-trait-dps';
@@ -3850,7 +4265,13 @@
       orc_lord_kill_stacks: Number(build.orcLordKillStacks) || 0,
       golemites: golemiteBuildValues(build.golemites).map(function (g) {
         return golemiteEngineValues(g, state.gameData);
-      })
+      }),
+      armor_ores: armorOresForEngine(build.armorOres, state.gameData),
+      hits_taken: Math.max(0, Number(build.hitsTaken) || 0),
+      damage_taken: Math.max(0, Number(build.damageTaken) || 0),
+      hp_missing: Math.min(100, Math.max(0, Number(build.hpMissing) || 0)) / 100,
+      max_hp: Math.max(0, Number(build.maxHp) || 0),
+      allies: Math.max(0, Number(build.allies) || 0)
     };
   }
 
