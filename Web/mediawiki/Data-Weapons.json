@@ -255,6 +255,31 @@
       "damage": 10.875
     },
     {
+      "name": "Solaria",
+      "type": "Straight Sword",
+      "classes": [
+        "Draconic"
+      ],
+      "interval": 0.7,
+      "damage": 11.2
+    },
+    {
+      "name": "Rosethorn Rapier",
+      "type": "Straight Sword",
+      "classes": [
+        "Holy"
+      ],
+      "interval": 0.5833,
+      "damage": 9.35
+    },
+    {
+      "name": "Classic Sword",
+      "type": "Straight Sword",
+      "classes": [],
+      "interval": 0.7778,
+      "damage": 9.375
+    },
+    {
       "name": "Mace",
       "type": "Mace",
       "classes": [
@@ -322,17 +347,19 @@
       "name": "Rosethorn",
       "type": "Sword & Shield",
       "classes": [
-        "Sword & Shield"
+        "Holy"
       ],
       "interval": 0.7,
-      "damage": 11.1
+      "damage": 13.5
     },
     {
       "name": "Knight's Bulwark",
       "type": "Sword & Shield",
-      "classes": [],
+      "classes": [
+        "Knight"
+      ],
       "interval": 0.7,
-      "damage": 9.1
+      "damage": 10.0
     },
     {
       "name": "Ironhand",
@@ -466,7 +493,7 @@
       "classes": [
         "Samurai"
       ],
-      "interval": 0.58,
+      "interval": 0.575,
       "damage": 10.2
     },
     {
@@ -656,7 +683,7 @@
         "Viking"
       ],
       "interval": 1.7018,
-      "damage": 15.75
+      "damage": 19.5
     },
     {
       "name": "Scythe",
@@ -665,7 +692,7 @@
         "Graveyard"
       ],
       "interval": 1.5397,
-      "damage": 14.25
+      "damage": 19.0
     },
     {
       "name": "Greater Battle Axe",
@@ -674,7 +701,7 @@
         "Viking"
       ],
       "interval": 1.6167,
-      "damage": 17.25
+      "damage": 18.95
     },
     {
       "name": "Wyvern Axe",
@@ -683,7 +710,7 @@
         "Draconic"
       ],
       "interval": 1.4697,
-      "damage": 18.75
+      "damage": 19.87
     },
     {
       "name": "Reaper Scythe",
@@ -692,7 +719,7 @@
         "Graveyard"
       ],
       "interval": 1.5397,
-      "damage": 16.999995
+      "damage": 22.0
     },
     {
       "name": "Executioner's Greataxe",
@@ -701,7 +728,7 @@
         "Graveyard"
       ],
       "interval": 1.7018,
-      "damage": 20.0
+      "damage": 30.0
     },
     {
       "name": "Anchored Straight Blade",
@@ -710,7 +737,7 @@
         "Pirate"
       ],
       "interval": 1.6167,
-      "damage": 18.0
+      "damage": 26.0
     },
     {
       "name": "Sun Great Axe",
@@ -719,7 +746,7 @@
         "Holy"
       ],
       "interval": 1.3472,
-      "damage": 19.5
+      "damage": 20.0
     },
     {
       "name": "Batwing Reaver",
@@ -728,7 +755,7 @@
         "Hellbound"
       ],
       "interval": 1.7018,
-      "damage": 19.5
+      "damage": 25.9
     },
     {
       "name": "Halberd",
@@ -749,7 +776,7 @@
       "damage": 17.04
     },
     {
-      "name": "Fangtian Halberd",
+      "name": "Fangtian",
       "type": "Halberd",
       "classes": [
         "Draconic"
@@ -791,7 +818,7 @@
         "Graveyard"
       ],
       "interval": 1.7542,
-      "damage": 24.0
+      "damage": 26.0
     },
     {
       "name": "Dragon Slayer",
@@ -836,7 +863,7 @@
         "Crystallized"
       ],
       "interval": 1.4033,
-      "damage": 23.0
+      "damage": 25.0
     },
     {
       "name": "Otsuchi",
@@ -881,7 +908,7 @@
         "Graveyard"
       ],
       "interval": 1.4033,
-      "damage": 25.0
+      "damage": 23.5
     }
   ]
 }

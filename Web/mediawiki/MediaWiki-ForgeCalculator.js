@@ -216,7 +216,7 @@
 
   var EXPECTED_COUNTS = {
     ores: 167,
-    weapons: 94,
+    weapons: 97,
     races: 22,
     runes: 46,
     achievements: 16
