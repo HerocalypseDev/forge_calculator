@@ -159,6 +159,17 @@
   var PRISMATIC_LIGHTNING = [0.80, 0.47, 3.0];
   var FIRE_TICK_OFFSET = 0.5;
   var POISON_TICK_OFFSET = -0.5;
+  var METEOR_SHOWER_COOLDOWN = 10.0;
+  var METEOR_SHOWER_METEORS = (3 + 5) / 2;
+  var ARCANE_MISSILE_COUNT = 3;
+  var ARCANE_MISSILE_GAP = 0.3;
+  var SUPERNOVA_COOLDOWN = 1.0;
+  var SOUL_BURN_TIME_RANGE = [1.0, 5.0];
+  var TRICK_OR_TREAT_MIN_ATTACKS = 2;
+  var TRICK_OR_TREAT_EFFECTS = 7;
+  var TRICK_OR_TREAT_DAMAGE_MULTS = [1.25, 1.5];
+  var TRICK_OR_TREAT_BURN = [0.25, 3.0];
+  var TRICK_OR_TREAT_POISON = [0.20, 4.0];
   var COOLDOWN_EPSILON = 1e-9;
   var PROC_ROLL_SIDES = 101;
   var GOLEMITE_MIN_LEVEL = 13;
@@ -1167,7 +1178,17 @@
       stellar_mark_hits: stellarMarkDmg > 0 ? STELLAR_MARK_HITS : 0.0,
       ancient_poison_dmg: slotSum(build.slots, shares, game, 'ancient_poison_dmg') + golemiteSum(build, 'ancient_poison_dmg'),
       ancient_poison_chance: Math.max.apply(null, [slotMax(build.slots, shares, game, 'ancient_poison_chance')].concat(golemiteValues(build, 'ancient_poison_chance'))),
-      ancient_poison_duration: Math.max.apply(null, [slotMax(build.slots, shares, game, 'ancient_poison_duration')].concat(golemiteValues(build, 'ancient_poison_duration')))
+      ancient_poison_duration: Math.max.apply(null, [slotMax(build.slots, shares, game, 'ancient_poison_duration')].concat(golemiteValues(build, 'ancient_poison_duration'))),
+      meteor_dmg: slotSum(build.slots, shares, game, 'meteor_dmg'),
+      meteor_chance: slotMax(build.slots, shares, game, 'meteor_chance'),
+      arcane_dmg: slotSum(build.slots, shares, game, 'arcane_dmg'),
+      arcane_chance: slotMax(build.slots, shares, game, 'arcane_chance'),
+      supernova_dmg: slotSum(build.slots, shares, game, 'supernova_dmg'),
+      supernova_chance: slotMax(build.slots, shares, game, 'supernova_chance'),
+      soulburn_dmg: slotSum(build.slots, shares, game, 'soulburn_dmg'),
+      soulburn_chance: slotMax(build.slots, shares, game, 'soulburn_chance'),
+      soulburn_duration: slotMax(build.slots, shares, game, 'soulburn_duration'),
+      tot_attacks: slotMax(build.slots, shares, game, 'tot_attacks')
     };
   }
 
@@ -1185,6 +1206,17 @@
     if (chance <= 0 || atkRate <= 0) { return 0.0; }
     var hitsToReady = Math.max(1, Math.ceil(cooldown * atkRate - COOLDOWN_EPSILON));
     return atkRate / (hitsToReady + 1 / chance - 1);
+  }
+
+  function trickOrTreatDps(base, hit, critMult, critShare, atkRate, attacks, tdm) {
+    if (attacks <= 0 || atkRate <= 0 || hit <= 0) { return 0.0; }
+    var damageUp = 0.0;
+    TRICK_OR_TREAT_DAMAGE_MULTS.forEach(function (mult) { damageUp += (mult - 1) * hit; });
+    var crit = base * (1 - critShare) * Math.max(critMult - 1, 0.0);
+    var burn = hit * TRICK_OR_TREAT_BURN[0] * (TRICK_OR_TREAT_BURN[1] + FIRE_TICK_OFFSET) * tdm;
+    var poison = hit * TRICK_OR_TREAT_POISON[0] * (TRICK_OR_TREAT_POISON[1] + POISON_TICK_OFFSET) * tdm;
+    var every = Math.max(TRICK_OR_TREAT_MIN_ATTACKS, Math.floor(attacks));
+    return atkRate / every * (damageUp + crit + burn + poison) / TRICK_OR_TREAT_EFFECTS;
   }
 
   function prismaticShiftDps(hit, atkRate, tdm) {
@@ -1348,10 +1380,29 @@
         * (1 - Math.pow(1 - gameChance(procs.ancient_poison_chance, true), atkRate * procs.ancient_poison_duration))
       : 0.0;
 
+    var critMult = build.base_crit_dmg + totals.crit_dmg;
+    var baseHit = forged * (1 + totals.lethality);
+    var meteor_shower_dps = procs.meteor_dmg > 0 && critShare > 0
+      ? baseHit * critMult * procs.meteor_dmg * tdm * METEOR_SHOWER_METEORS
+        * cooldownRate(procs.meteor_chance, atkRate * critShare, METEOR_SHOWER_COOLDOWN)
+      : 0.0;
+    var arcane_missile_dps = procs.arcane_dmg > 0
+      ? hit * procs.arcane_dmg * tdm * ARCANE_MISSILE_COUNT * cooldownRate(procs.arcane_chance, atkRate, ARCANE_MISSILE_GAP)
+      : 0.0;
+    var supernova_dps = procs.supernova_dmg > 0 && galaxiteAmount > 0
+      ? hit * procs.supernova_dmg * tdm * cooldownRate(procs.supernova_chance, atkRate, SUPERNOVA_COOLDOWN)
+      : 0.0;
+    var soul_burn_dps = atkRate && procs.soulburn_dmg > 0
+      ? hit * procs.soulburn_dmg * tdm * dotTickRate(gameChance(procs.soulburn_chance, true), atkRate,
+        Math.min(SOUL_BURN_TIME_RANGE[1], Math.max(SOUL_BURN_TIME_RANGE[0], procs.soulburn_duration)), FIRE_TICK_OFFSET)
+      : 0.0;
+    var trick_or_treat_dps = trickOrTreatDps(baseHit, hit, critMult, critShare, atkRate, procs.tot_attacks, tdm);
+
     var proc_total = explosion_dps + fire_dps + poison_dps + smite_dps + blackhole_dps + lightning_dps
       + smash_dps + fox_claws_dps + foxfire_dps + archangel_smite_dps + cursed_aura_dps + golemite_dps
       + dark_smite_dps + trident_toss_dps + reverberation_dps + frost_slash_dps + glacier_explosion_dps
-      + starfall_dps + stellar_mark_dps + ancient_poison_dps + prismatic_shift_dps;
+      + starfall_dps + stellar_mark_dps + ancient_poison_dps + prismatic_shift_dps
+      + meteor_shower_dps + arcane_missile_dps + supernova_dps + soul_burn_dps + trick_or_treat_dps;
     var total_dps = weapon_dps + proc_total;
 
     var berserkLevel = Math.min(build.berserk, CAPS.berserk) + raceValue(RACE_BERSERK, race);
@@ -1455,6 +1506,11 @@
       ancient_poison_dmg: procs.ancient_poison_dmg,
       ancient_poison_dps: ancient_poison_dps,
       prismatic_shift_dps: prismatic_shift_dps,
+      meteor_shower_dps: meteor_shower_dps,
+      arcane_missile_dps: arcane_missile_dps,
+      supernova_dps: supernova_dps,
+      soul_burn_dps: soul_burn_dps,
+      trick_or_treat_dps: trick_or_treat_dps,
       trait_damage_multiplier: tdm
     };
   }
@@ -3056,6 +3112,11 @@
     dpsRow('starfall_dps', 'Starfall DPS', 'fc-sv-star', true),
     dpsRow('stellar_mark_dps', 'Stellar Mark DPS', 'fc-sv-star', true),
     dpsRow('ancient_poison_dps', 'Ancient Poison DPS', 'fc-sv-poison', true),
+    dpsRow('meteor_shower_dps', 'Meteor Shower DPS', 'fc-sv-blast', true),
+    dpsRow('arcane_missile_dps', 'Arcane Missile DPS', 'fc-sv-prismatic', true),
+    dpsRow('supernova_dps', 'Supernova DPS', 'fc-sv-blackhole', true),
+    dpsRow('soul_burn_dps', 'Soul Burn DPS', 'fc-sv-fire', true),
+    dpsRow('trick_or_treat_dps', 'Trick or Treat DPS', 'fc-sv-dmg', true),
     { key: 'total_dps', label: 'Total DPS', value: '0', valueClass: 'fc-sv-dmg fc-bold', labelClass: 'fc-sv-dmg', format: fmtDps },
     { key: 'berserk', label: 'Total Berserk DPS', value: '—', valueClass: 'fc-sv-berserk', labelClass: 'fc-sv-berserk', format: fmtDps },
     { key: 'moonstone', label: 'Total Moonstone DPS', value: '—', valueClass: 'fc-sv-moonstone', labelClass: 'fc-sv-moonstone', format: fmtDps }
