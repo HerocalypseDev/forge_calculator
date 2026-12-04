@@ -2452,7 +2452,7 @@
       "name": "Invertite",
       "equipment": "Weapons",
       "multiplier": 22.0,
-      "trait10": "Moon Knight: +1.5% Physical Damage when moon rises. | Trick or Treat: Every 12 attacks, one random effect: stun, x1.25 or x1.5 damage, a guaranteed crit, slow, burn or poison. | Soul Burn: 35% chance on hit to curse the enemy with dark flames for 3.5% of Base Weapon Damage per second for 4 seconds. Stacks with Burn. If the enemy dies while cursed, heal 0.1% of your max health.",
+      "trait10": "Moon Knight: +1.5% Physical Damage when moon rises. | Trick or Treat: Every 12 attacks, one random effect: stun, x1.25 or x1.5 damage, a guaranteed crit, slow, burn or poison. | Soul Burn: 3.5% chance on hit to curse the enemy with dark flames for 3.5% of Base Weapon Damage per second for 4 seconds. Stacks with Burn. If the enemy dies while cursed, heal 0.1% of your max health.",
       "trait30": "Moon Knight: +15% Physical Damage when moon rises. | Trick or Treat: Every 12 attacks, one random effect: stun, x1.25 or x1.5 damage, a guaranteed crit, slow, burn or poison. | Soul Burn: 35% chance on hit to curse the enemy with dark flames for 35% of Base Weapon Damage per second for 4 seconds. Stacks with Burn. If the enemy dies while cursed, heal 1% of your max health.",
       "comments": null,
       "stats": {
@@ -2467,7 +2467,7 @@
           "divisor": 100
         },
         "soulburn_chance": {
-          "base": 35.0,
+          "base": 3.5,
           "max": 35.0,
           "divisor": 100
         },
@@ -2546,7 +2546,7 @@
       "name": "Fireatacckite",
       "equipment": "Weapons",
       "multiplier": 28.25,
-      "trait10": "Meteor Shower: Critical hits have a 20% chance to call down 3-5 meteors, each dealing 50% damage in an area (10sec cooldown). | Aether Reach: +1.5% weapon attack range. | Arcane Missile: Hits have a 35% chance to launch 3 arcane missiles, each dealing 4% of Base Weapon Damage. | Forbidden Grimoire: Attacking creates a sigil on the ground for 8 seconds. You and allies inside get one random buff: +2% lethality, +1.5% attack speed, +1.5% max health, +1.5% crit damage, +5% explosion damage (15sec cooldown). | Supernova: With Galaxite in your weapon or armor, hits have a 60% chance to open a black hole that pulls enemies within 65 studs, then explodes for 13% of Base Weapon Damage (1sec cooldown).",
+      "trait10": "Meteor Shower: Critical hits have a 2% chance to call down 3-5 meteors, each dealing 50% damage in an area (10sec cooldown). | Aether Reach: +1.5% weapon attack range. | Arcane Missile: Hits have a 3.5% chance to launch 3 arcane missiles, each dealing 4% of Base Weapon Damage. | Forbidden Grimoire: Attacking creates a sigil on the ground for 8 seconds. You and allies inside get one random buff: +2% lethality, +1.5% attack speed, +1.5% max health, +1.5% crit damage, +5% explosion damage (15sec cooldown). | Supernova: With Galaxite in your weapon or armor, hits have a 60% chance to open a black hole that pulls enemies within 65 studs, then explodes for 130% of Base Weapon Damage (1sec cooldown).",
       "trait30": "Meteor Shower: Critical hits have a 20% chance to call down 3-5 meteors, each dealing 500% damage in an area (10sec cooldown). | Aether Reach: +15% weapon attack range. | Arcane Missile: Hits have a 35% chance to launch 3 arcane missiles, each dealing 40% of Base Weapon Damage. | Forbidden Grimoire: Attacking creates a sigil on the ground for 8 seconds. You and allies inside get one random buff: +20% lethality, +15% attack speed, +15% max health, +15% crit damage, +50% explosion damage (15sec cooldown). | Supernova: With Galaxite in your weapon or armor, hits have a 60% chance to open a black hole that pulls enemies within 65 studs, then explodes for 130% of Base Weapon Damage (1sec cooldown).",
       "comments": null,
       "stats": {
@@ -2556,7 +2556,7 @@
           "divisor": 100
         },
         "meteor_chance": {
-          "base": 20.0,
+          "base": 2.0,
           "max": 20.0,
           "divisor": 100
         },
@@ -2566,12 +2566,12 @@
           "divisor": 100
         },
         "arcane_chance": {
-          "base": 35.0,
+          "base": 3.5,
           "max": 35.0,
           "divisor": 100
         },
         "supernova_dmg": {
-          "base": 13.0,
+          "base": 130.0,
           "max": 130.0,
           "divisor": 100
         },
