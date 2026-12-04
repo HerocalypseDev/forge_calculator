@@ -40,6 +40,13 @@
           "max": 17.5,
           "divisor": 100
         }
+      },
+      "armor_stats": {
+        "lethality": {
+          "base": 1.75,
+          "max": 17.5,
+          "divisor": 100
+        }
       }
     },
     {
@@ -277,7 +284,24 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "berserker_dmg": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 0.8,
+          "max": 8.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
+        }
+      }
     },
     {
       "name": "Golem Heart",
@@ -530,6 +554,28 @@
           "base": 3.0,
           "max": 30.0,
           "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "lethality": {
+          "base": 3.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "berserker_dmg": {
+          "base": 2.0,
+          "max": 20.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 0.6,
+          "max": 6.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
         }
       }
     },
@@ -811,7 +857,24 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "bad_smell_dmg": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "bad_smell_duration": {
+          "base": 0.5,
+          "max": 5.0,
+          "divisor": 1
+        },
+        "bad_smell_cooldown": {
+          "base": 15.0,
+          "max": 15.0,
+          "divisor": 1
+        }
+      }
     },
     {
       "name": "Fichillium",
@@ -961,7 +1024,14 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "radioactive_dmg": {
+          "base": 0.12,
+          "max": 1.2,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Mythril",
@@ -980,6 +1050,13 @@
       "trait30": "+15% Lethality",
       "comments": null,
       "stats": {
+        "lethality": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        }
+      },
+      "armor_stats": {
         "lethality": {
           "base": 1.5,
           "max": 15.0,
@@ -1048,7 +1125,29 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "backfire": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "fire_dmg": {
+          "base": 2.0,
+          "max": 20.0,
+          "divisor": 100
+        },
+        "fire_duration": {
+          "base": 0.2,
+          "max": 2.0,
+          "divisor": 1
+        },
+        "fire_chance": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Darkryte",
@@ -1318,7 +1417,24 @@
       "trait10": "+0.8% Vitality",
       "trait30": "+8% Vitality",
       "comments": "Vitality stacks infinitely\nBerserker Damage/Movespeed stacks, rest does not",
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "berserker_dmg": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 0.8,
+          "max": 8.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
+        }
+      }
     },
     {
       "name": "Yang",
@@ -1388,6 +1504,28 @@
           "base": 3.0,
           "max": 30.0,
           "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "lethality": {
+          "base": 3.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "berserker_dmg": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 0.8,
+          "max": 8.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
         }
       }
     },
@@ -1495,7 +1633,14 @@
       "trait10": "+0.5% Vitality | +1 Health Regeneration | +5% chance to reduce incoming damage by 5% | +0.3% Thorn damage",
       "trait30": "+5% Vitality | +10 Health Regeneration | +50% chance to reduce incoming damage by 50% | +3% Thorn damage",
       "comments": "Vitality stacks infinitely\nHealth Regeneration stacks up to 1000\nOnly damage reduction stacks, chance does not\nThorn Damage stacks infinitely, damage dealt caps at 5% max HP",
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "thorn_dmg": {
+          "base": 0.3,
+          "max": 3.0,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Singularity",
@@ -1594,6 +1739,33 @@
           "max": 8.0,
           "divisor": 1
         }
+      },
+      "armor_stats": {
+        "berserker_dmg": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 0.8,
+          "max": 8.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
+        },
+        "crit_chance": {
+          "base": 4.5,
+          "max": 45.0,
+          "divisor": 100
+        },
+        "crit_dmg": {
+          "base": 2.0,
+          "max": 20.0,
+          "divisor": 100
+        }
       }
     },
     {
@@ -1617,6 +1789,13 @@
         "blackhole_dmg": {
           "base": 6.0,
           "max": 60.0,
+          "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "thorn_dmg": {
+          "base": 0.2,
+          "max": 2.0,
           "divisor": 100
         }
       }
@@ -1664,6 +1843,38 @@
           "max": 10.0,
           "divisor": 1
         }
+      },
+      "armor_stats": {
+        "berserker_dmg": {
+          "base": 3.5,
+          "max": 35.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 1.0,
+          "max": 10.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
+        },
+        "crit_chance": {
+          "base": 3.5,
+          "max": 35.0,
+          "divisor": 100
+        },
+        "crit_dmg": {
+          "base": 2.0,
+          "max": 20.0,
+          "divisor": 100
+        },
+        "lethality": {
+          "base": 2.0,
+          "max": 20.0,
+          "divisor": 100
+        }
       }
     },
     {
@@ -1697,6 +1908,33 @@
           "max": 40.0,
           "divisor": 100
         }
+      },
+      "armor_stats": {
+        "lethality": {
+          "base": 4.0,
+          "max": 40.0,
+          "divisor": 100
+        },
+        "berserker_dmg": {
+          "base": 3.5,
+          "max": 35.0,
+          "divisor": 100
+        },
+        "berserker_duration": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 1
+        },
+        "berserker_cooldown": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 1
+        },
+        "thorn_dmg": {
+          "base": 0.5,
+          "max": 5.0,
+          "divisor": 100
+        }
       }
     },
     {
@@ -1706,7 +1944,49 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "bad_smell_dmg": {
+          "base": 4.0,
+          "max": 40.0,
+          "divisor": 100
+        },
+        "bad_smell_duration": {
+          "base": 0.5,
+          "max": 5.0,
+          "divisor": 1
+        },
+        "bad_smell_cooldown": {
+          "base": 10.0,
+          "max": 10.0,
+          "divisor": 1
+        },
+        "radioactive_dmg": {
+          "base": 0.4,
+          "max": 4.0,
+          "divisor": 100
+        },
+        "thorn_dmg": {
+          "base": 0.8,
+          "max": 8.0,
+          "divisor": 100
+        },
+        "toxic_veins_dmg": {
+          "base": 3.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "toxic_veins_duration": {
+          "base": 1.2,
+          "max": 12.0,
+          "divisor": 1
+        },
+        "toxic_veins_cooldown": {
+          "base": 25.0,
+          "max": 25.0,
+          "divisor": 1
+        }
+      }
     },
     {
       "name": "Kitsunite",
@@ -1769,6 +2049,13 @@
           "max": 60.0,
           "divisor": 100
         }
+      },
+      "armor_stats": {
+        "thorn_dmg": {
+          "base": 0.6,
+          "max": 6.0,
+          "divisor": 100
+        }
       }
     },
     {
@@ -1800,6 +2087,23 @@
         "atk_speed": {
           "base": 18.0,
           "max": 18.0,
+          "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "crit_chance": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "crit_dmg": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "lethality": {
+          "base": 1.5,
+          "max": 15.0,
           "divisor": 100
         }
       }
@@ -1849,6 +2153,58 @@
         "crit_dmg": {
           "base": 1.0,
           "max": 10.0,
+          "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "lethality": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "crit_dmg": {
+          "base": 1.0,
+          "max": 10.0,
+          "divisor": 100
+        },
+        "hoarfrost_chance": {
+          "base": 3.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "hoarfrost_dmg": {
+          "base": 6.0,
+          "max": 60.0,
+          "divisor": 100
+        },
+        "hoarfrost_duration": {
+          "base": 6.0,
+          "max": 6.0,
+          "divisor": 1
+        },
+        "hoarfrost_cooldown": {
+          "base": 20.0,
+          "max": 20.0,
+          "divisor": 1
+        },
+        "hoarfrost_min_health": {
+          "base": 60.0,
+          "max": 60.0,
+          "divisor": 100
+        },
+        "hoarfrost_aurora_cooldown": {
+          "base": 12.0,
+          "max": 12.0,
+          "divisor": 1
+        },
+        "hoarfrost_aurora_dmg": {
+          "base": 100.0,
+          "max": 100.0,
+          "divisor": 100
+        },
+        "thorn_dmg": {
+          "base": 0.5,
+          "max": 5.0,
           "divisor": 100
         }
       }
@@ -1915,7 +2271,34 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "void_mark_chance": {
+          "base": 3.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "void_mark_boost": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "void_mark_duration": {
+          "base": 5.0,
+          "max": 5.0,
+          "divisor": 1
+        },
+        "void_mark_galaxite_boost": {
+          "base": 22.5,
+          "max": 22.5,
+          "divisor": 100
+        },
+        "heavens_ascent": {
+          "base": 12.5,
+          "max": 12.5,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Frost Star",
@@ -2026,7 +2409,19 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "lethality": {
+          "base": 1.0,
+          "max": 10.0,
+          "divisor": 100
+        },
+        "class_hellbound": {
+          "base": 0.6,
+          "max": 6.0,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Holy Iris",
@@ -2035,7 +2430,14 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "class_holy": {
+          "base": 0.6,
+          "max": 6.0,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Merfarukite",
@@ -2079,6 +2481,18 @@
           "max": 12.0,
           "divisor": 1
         }
+      },
+      "armor_stats": {
+        "moon": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        },
+        "class_graveyard": {
+          "base": 0.6,
+          "max": 6.0,
+          "divisor": 100
+        }
       }
     },
     {
@@ -2088,7 +2502,14 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "goblin_chance": {
+          "base": 1.5,
+          "max": 15.0,
+          "divisor": 100
+        }
+      }
     },
     {
       "name": "Aidaite",
@@ -2097,7 +2518,29 @@
       "trait10": null,
       "trait30": null,
       "comments": null,
-      "stats": {}
+      "stats": {},
+      "armor_stats": {
+        "lucky_cyan_dmg": {
+          "base": 40.0,
+          "max": 40.0,
+          "divisor": 100
+        },
+        "lucky_cyan_chance": {
+          "base": 30.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "sakura": {
+          "base": 2.5,
+          "max": 25.0,
+          "divisor": 100
+        },
+        "constellation": {
+          "base": 0.5,
+          "max": 5.0,
+          "divisor": 1
+        }
+      }
     },
     {
       "name": "Fireatacckite",
@@ -2146,7 +2589,40 @@
       "trait10": "Patience & Integrity: Every second without using a weapon skill gives +0.4% skill damage, up to +14%. Using a skill spends all of it on that skill. | Bravery & Justice: Reflect 3% of physical damage taken back at the attacker (up to 5% of its max health per hit). For every 10% of max health missing, gain +0.35% weapon damage (up to +3.5%). | Kindness & Perseverance: Every second in combat gives a stack (up to 12). Each stack gives +0.15% damage reduction and +0.5% stun buildup and stun duration. Stacks are lost after 15 seconds out of combat. | Determination: When a hit would drop you below 5% health, you survive, restore 6.5% of max health and become invulnerable for 1 second (240sec cooldown). | Hopes & Dreams: Per ally within 30 studs, all allies get 0.35% attack speed and heal 0.005% of max health per second (applies to 4 allies, does not stack with other Hopes & Dreams).",
       "trait30": "Patience & Integrity: Every second without using a weapon skill gives +4% skill damage, up to +140%. Using a skill spends all of it on that skill. | Bravery & Justice: Reflect 30% of physical damage taken back at the attacker (up to 5% of its max health per hit). For every 10% of max health missing, gain +3.5% weapon damage (up to +35%). | Kindness & Perseverance: Every second in combat gives a stack (up to 12). Each stack gives +1.5% damage reduction and +5% stun buildup and stun duration. Stacks are lost after 15 seconds out of combat. | Determination: When a hit would drop you below 5% health, you survive, restore 65% of max health and become invulnerable for 1 second (240sec cooldown). | Hopes & Dreams: Per ally within 30 studs, all allies get 3.5% attack speed and heal 0.05% of max health per second (applies to 4 allies, does not stack with other Hopes & Dreams).",
       "comments": null,
-      "stats": {}
+      "stats": {
+        "bravery_dmg": {
+          "base": 3.5,
+          "max": 3.5,
+          "divisor": 100
+        },
+        "bravery_reflect": {
+          "base": 30.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "hopes_atk_speed": {
+          "base": 3.5,
+          "max": 3.5,
+          "divisor": 100
+        }
+      },
+      "armor_stats": {
+        "bravery_reflect": {
+          "base": 30.0,
+          "max": 30.0,
+          "divisor": 100
+        },
+        "bravery_dmg": {
+          "base": 3.5,
+          "max": 3.5,
+          "divisor": 100
+        },
+        "hopes_atk_speed": {
+          "base": 3.5,
+          "max": 3.5,
+          "divisor": 100
+        }
+      }
     }
   ]
 }
